@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transition Control Panel</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:#12161c;
+    --panel:#1a212a;
+    --panel-alt:#1f2731;
+    --border:#2a333e;
+    --text:#e7ebef;
+    --muted:#838d99;
+    --muted-2:#5c6672;
+    --amber:#e8a33d;
+    --teal:#4fd1c5;
+    --slate:#4a5560;
+    --blue:#5b8def;
+    --danger:#d9736b;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    max-width:1040px;
+    margin:0 auto;
+    padding:36px 24px 80px;
+  }
+
+  /* Header */
+  header{
+    margin-bottom:32px;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    color:var(--muted-2);
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  h1{
+    font-family:'JetBrains Mono', monospace;
+    font-size:28px;
+    font-weight:700;
+    margin:0 0 4px;
+    letter-spacing:-0.01em;
+  }
+  .subtitle{
+    color:var(--muted);
+    font-size:14px;
+    margin:0 0 24px;
+  }
+
+  /* Cluster status strip - signature element */
+  .cluster{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:1px;
+    background:var(--border);
+    border:1px solid var(--border);
+    border-radius:8px;
+    overflow:hidden;
+  }
+  .node{
+    background:var(--panel);
+    padding:14px 16px;
+    position:relative;
+  }
+  .node-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.1em;
+    color:var(--muted-2);
+    text-transform:uppercase;
+    margin-bottom:6px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .pulse{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--amber);
+    box-shadow:0 0 0 0 rgba(232,163,61,0.6);
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(232,163,61,0.5);}
+    70%{box-shadow:0 0 0 6px rgba(232,163,61,0);}
+    100%{box-shadow:0 0 0 0 rgba(232,163,61,0);}
+  }
+  .node-count{
+    font-family:'JetBrains Mono', monospace;
+    font-size:20px;
+    font-weight:600;
+    margin-bottom:8px;
+  }
+  .node-bar{
+    height:4px;
+    background:var(--border);
+    border-radius:2px;
+    overflow:hidden;
+  }
+  .node-bar-fill{
+    height:100%;
+    background:var(--teal);
+    border-radius:2px;
+    transition:width 0.3s ease;
+  }
+
+  /* Panels */
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:8px;
+    margin-top:20px;
+    overflow:hidden;
+  }
+  .panel-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:16px 18px;
+    border-bottom:1px solid var(--border);
+  }
+  .panel-title{
+    font-family:'JetBrains Mono', monospace;
+    font-size:14px;
+    font-weight:600;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .panel-title .dot{
+    width:8px;height:8px;border-radius:50%;
+  }
+  .panel-stat{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--muted);
+  }
+
+  .items{
+    padding:6px 0;
+  }
+  .item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 18px;
+    border-bottom:1px solid var(--border);
+  }
+  .item:last-child{border-bottom:none;}
+  .status-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:9px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    font-weight:600;
+    padding:4px 8px;
+    border-radius:4px;
+    border:1px solid transparent;
+    cursor:pointer;
+    white-space:nowrap;
+    flex-shrink:0;
+    width:84px;
+    text-align:center;
+  }
+  .status-not_started{ background:rgba(74,85,96,0.18); color:var(--slate); border-color:rgba(74,85,96,0.4);}
+  .status-in_progress{ background:rgba(232,163,61,0.14); color:var(--amber); border-color:rgba(232,163,61,0.4);}
+  .status-done{ background:rgba(79,209,197,0.14); color:var(--teal); border-color:rgba(79,209,197,0.4);}
+
+  .item-body{
+    flex:1;
+    min-width:0;
+  }
+  .item-title{
+    font-size:14px;
+    color:var(--text);
+    text-decoration:none;
+    display:block;
+  }
+  .item-title.done{
+    color:var(--muted);
+    text-decoration:line-through;
+  }
+  .item-title:hover{ color:var(--blue); }
+  .item-url{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--muted-2);
+    display:block;
+    margin-top:2px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .del-btn{
+    background:none;
+    border:none;
+    color:var(--muted-2);
+    cursor:pointer;
+    font-size:16px;
+    line-height:1;
+    padding:4px 6px;
+    flex-shrink:0;
+  }
+  .del-btn:hover{ color:var(--danger); }
+
+  .empty{
+    padding:22px 18px;
+    color:var(--muted-2);
+    font-size:13px;
+    font-style:italic;
+  }
+
+  /* Add form */
+  .add-row{
+    display:flex;
+    gap:8px;
+    padding:14px 18px;
+    background:var(--panel-alt);
+    border-top:1px solid var(--border);
+  }
+  .add-row input{
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:5px;
+    color:var(--text);
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:13px;
+    padding:8px 10px;
+    outline:none;
+  }
+  .add-row input:focus{
+    border-color:var(--blue);
+  }
+  .add-row .title-input{ flex:1.2; }
+  .add-row .url-input{ flex:1; }
+  .add-btn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    font-weight:600;
+    background:var(--blue);
+    color:#0d1117;
+    border:none;
+    border-radius:5px;
+    padding:8px 14px;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .add-btn:hover{ opacity:0.88; }
+  .add-btn:active{ transform:translateY(1px); }
+
+  /* Continue strip */
+  .continue-box{
+    margin-top:24px;
+    background:linear-gradient(180deg, rgba(91,141,239,0.08), rgba(91,141,239,0.02));
+    border:1px solid rgba(91,141,239,0.35);
+    border-radius:8px;
+    padding:14px 18px;
+  }
+  .continue-eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--blue);
+    margin-bottom:10px;
+  }
+  .continue-item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:6px 0;
+  }
+  .continue-tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:9px;
+    text-transform:uppercase;
+    color:var(--muted-2);
+    width:76px;
+    flex-shrink:0;
+  }
+  .continue-link{
+    color:var(--text);
+    font-size:13px;
+    text-decoration:none;
+  }
+  .continue-link:hover{ color:var(--blue); }
+  .continue-empty{
+    color:var(--muted-2);
+    font-size:13px;
+    font-style:italic;
+  }
+
+  /* Expand / sub-items */
+  .item-main{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 18px;
+    cursor:pointer;
+  }
+  .expand-arrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--muted-2);
+    width:12px;
+    flex-shrink:0;
+    transition:transform 0.15s ease;
+  }
+  .expand-arrow.open{ transform:rotate(90deg); }
+  .sub-progress{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    color:var(--muted-2);
+    flex-shrink:0;
+  }
+  .sub-panel{
+    background:var(--panel-alt);
+    padding:6px 18px 14px 46px;
+    border-bottom:1px solid var(--border);
+  }
+  .sub-item{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:5px 0;
+  }
+  .sub-check{
+    width:15px;height:15px;
+    border-radius:4px;
+    border:1.5px solid var(--muted-2);
+    flex-shrink:0;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:10px;
+    color:transparent;
+  }
+  .sub-check.done{
+    background:var(--teal);
+    border-color:var(--teal);
+    color:#0d1117;
+  }
+  .sub-title{
+    font-size:13px;
+    flex:1;
+  }
+  .sub-title.done{
+    color:var(--muted);
+    text-decoration:line-through;
+  }
+  .sub-title a{ color:inherit; text-decoration:none; }
+  .sub-title a:hover{ color:var(--blue); }
+  .sub-del{
+    background:none;border:none;color:var(--muted-2);cursor:pointer;font-size:14px;padding:2px 5px;
+  }
+  .sub-del:hover{ color:var(--danger); }
+  .sub-add-row{
+    display:flex;
+    gap:6px;
+    margin-top:8px;
+  }
+  .sub-add-row input{
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:4px;
+    color:var(--text);
+    font-size:12px;
+    padding:6px 8px;
+    outline:none;
+    flex:1;
+  }
+  .sub-add-row input:focus{ border-color:var(--blue); }
+  .sub-add-row button{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    text-transform:uppercase;
+    background:var(--panel);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:4px;
+    padding:6px 10px;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .sub-add-row button:hover{ border-color:var(--blue); color:var(--blue); }
+  .bulk-toggle{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    color:var(--muted-2);
+    background:none;
+    border:none;
+    cursor:pointer;
+    text-decoration:underline;
+    margin-top:8px;
+    padding:0;
+  }
+  .bulk-toggle:hover{ color:var(--blue); }
+  .bulk-box{
+    margin-top:8px;
+    display:none;
+  }
+  .bulk-box.open{ display:block; }
+  .bulk-box textarea{
+    width:100%;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:5px;
+    color:var(--text);
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    padding:8px;
+    min-height:70px;
+    resize:vertical;
+    outline:none;
+  }
+  .bulk-box textarea:focus{ border-color:var(--blue); }
+  .bulk-box button{
+    margin-top:6px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    text-transform:uppercase;
+    background:var(--blue);
+    border:none;
+    color:#0d1117;
+    border-radius:4px;
+    padding:6px 12px;
+    cursor:pointer;
+  }
+
+  footer{
+    margin-top:28px;
+    text-align:center;
+    color:var(--muted-2);
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+  }
+
+  @media (max-width:700px){
+    .cluster{grid-template-columns:repeat(2,1fr);}
+    .add-row{flex-wrap:wrap;}
+    .add-row .title-input, .add-row .url-input{flex-basis:100%;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">AI Agent Engineering — Career Transition</div>
+    <h1>Transition Control Panel</h1>
+    <p class="subtitle">Tracking prep across learning resources, system design, coding practice, and leadership narratives.</p>
+    <div class="cluster" id="cluster"></div>
+  </header>
+
+  <div id="error-banner" style="display:none;"></div>
+
+  <div id="continue-wrap"></div>
+
+  <div id="panels"></div>
+
+  <footer>saved to local server · nothing shared</footer>
+</div>
+
+<script>
+const CATEGORY_META = {
+  learning:   { label: 'Learning Resources', color: 'var(--blue)' },
+  systemDesign: { label: 'System Design', color: 'var(--amber)' },
+  coding:     { label: 'Coding Practice (LeetCode)', color: 'var(--teal)' },
+  leadership: { label: 'Leadership Narratives', color: 'var(--slate)' },
+};
+
+function showError(msg) {
+  const el = document.getElementById('error-banner');
+  el.textContent = msg;
+  el.style.cssText = 'display:block;background:rgba(217,115,107,0.14);border:1px solid rgba(217,115,107,0.4);color:var(--danger);border-radius:8px;padding:12px 16px;font-size:13px;margin-bottom:20px;';
+}
+
+function hideError() {
+  document.getElementById('error-banner').style.display = 'none';
+}
+
+// UI-only state (not persisted): which items are expanded / showing bulk-add box
+const expandedItems = new Set();
+const bulkOpenItems = new Set();
+
+// Monotonic id generator. Date.now() alone collides when two items are added
+// within the same millisecond; the counter suffix guarantees uniqueness.
+let idCounter = 0;
+function uid(prefix) {
+  return prefix + '_' + Date.now() + '_' + (idCounter++);
+}
+
+function migrateData() {
+  Object.keys(CATEGORY_META).forEach(cat => {
+    (data[cat] || []).forEach(item => {
+      if (!item.subItems) item.subItems = [];
+    });
+  });
+}
+
+function computedStatus(item) {
+  if (!item.subItems || item.subItems.length === 0) return item.status;
+  const done = item.subItems.filter(s => s.done).length;
+  if (done === 0) return 'not_started';
+  if (done === item.subItems.length) return 'done';
+  return 'in_progress';
+}
+
+function nextSubItem(item) {
+  if (!item.subItems) return null;
+  return item.subItems.find(s => !s.done) || null;
+}
+
+let data = null;
+
+async function loadData() {
+  try {
+    const res = await fetch('/api/data');
+    if (!res.ok) throw new Error('Request failed: ' + res.status);
+    data = await res.json();
+    hideError();
+  } catch (e) {
+    console.error('Load failed', e);
+    showError('Could not load data from server. Is it running? Changes will not be saved until reload.');
+    return;
+  }
+  migrateData();
+  render();
+}
+
+async function saveData() {
+  try {
+    const res = await fetch('/api/data', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error('Request failed: ' + res.status);
+    hideError();
+  } catch (e) {
+    console.error('Save failed', e);
+    showError('Could not save to server — your last change may be lost on reload.');
+  }
+}
+
+function cycleStatus(cat, id) {
+  const item = data[cat].find(i => i.id === id);
+  if (!item) return;
+  // if item has sub-items, status is auto-computed — clicking does nothing here
+  if (item.subItems && item.subItems.length > 0) return;
+  const order = ['not_started', 'in_progress', 'done'];
+  const idx = order.indexOf(item.status);
+  item.status = order[(idx + 1) % order.length];
+  saveData();
+  render();
+}
+
+function deleteItem(cat, id) {
+  const item = data[cat].find(i => i.id === id);
+  const subNote = item && item.subItems.length ? ` and its ${item.subItems.length} sub-item(s)` : '';
+  if (!confirm(`Delete "${item ? item.title : 'this item'}"${subNote}?`)) return;
+  data[cat] = data[cat].filter(i => i.id !== id);
+  saveData();
+  render();
+}
+
+function addItem(cat, title, url) {
+  if (!title.trim()) return;
+  const id = uid(cat);
+  data[cat].push({ id, title: title.trim(), url: url.trim(), status: 'not_started', subItems: [] });
+  saveData();
+  render();
+}
+
+function toggleExpand(itemId) {
+  if (expandedItems.has(itemId)) expandedItems.delete(itemId);
+  else expandedItems.add(itemId);
+  render();
+}
+
+function toggleBulkBox(itemId) {
+  if (bulkOpenItems.has(itemId)) bulkOpenItems.delete(itemId);
+  else bulkOpenItems.add(itemId);
+  render();
+}
+
+function toggleSubDone(cat, itemId, subId) {
+  const item = data[cat].find(i => i.id === itemId);
+  if (!item) return;
+  const sub = item.subItems.find(s => s.id === subId);
+  if (!sub) return;
+  sub.done = !sub.done;
+  saveData();
+  render();
+}
+
+function addSubItem(cat, itemId, title, url) {
+  if (!title.trim()) return;
+  const item = data[cat].find(i => i.id === itemId);
+  if (!item) return;
+  item.subItems.push({ id: uid('sub'), title: title.trim(), url: (url || '').trim(), done: false });
+  saveData();
+  render();
+}
+
+function deleteSubItem(cat, itemId, subId) {
+  const item = data[cat].find(i => i.id === itemId);
+  if (!item) return;
+  const sub = item.subItems.find(s => s.id === subId);
+  if (!confirm(`Delete "${sub ? sub.title : 'this sub-item'}"?`)) return;
+  item.subItems = item.subItems.filter(s => s.id !== subId);
+  saveData();
+  render();
+}
+
+function bulkAddSubItems(cat, itemId, text) {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  if (lines.length === 0) return;
+  const item = data[cat].find(i => i.id === itemId);
+  if (!item) return;
+  lines.forEach((line) => {
+    item.subItems.push({ id: uid('sub'), title: line, url: '', done: false });
+  });
+  bulkOpenItems.delete(itemId);
+  saveData();
+  render();
+}
+
+function statusLabel(s) {
+  if (s === 'not_started') return 'Pending';
+  if (s === 'in_progress') return 'Active';
+  return 'Done';
+}
+
+function renderCluster() {
+  const cluster = document.getElementById('cluster');
+  cluster.innerHTML = '';
+  Object.keys(CATEGORY_META).forEach(cat => {
+    const items = data[cat];
+    const total = items.length;
+    const done = items.filter(i => computedStatus(i) === 'done').length;
+    const inProgress = items.filter(i => computedStatus(i) === 'in_progress').length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+
+    const node = document.createElement('div');
+    node.className = 'node';
+    node.innerHTML = `
+      <div class="node-label">
+        <span>${CATEGORY_META[cat].label.split(' ')[0]}</span>
+        ${inProgress > 0 ? '<span class="pulse"></span>' : ''}
+      </div>
+      <div class="node-count">${done}<span style="color:var(--muted-2);font-size:13px;">/${total}</span></div>
+      <div class="node-bar"><div class="node-bar-fill" style="width:${pct}%;"></div></div>
+    `;
+    cluster.appendChild(node);
+  });
+}
+
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// Sanitize a URL for use in an href attribute. escapeHtml protects text nodes
+// but NOT attribute contexts, and it wouldn't stop a `javascript:` scheme.
+// Allow only http(s) and relative URLs; anything else renders as no link.
+function safeUrl(url) {
+  const u = (url || '').trim();
+  if (!u) return '';
+  if (/^https?:\/\//i.test(u) || u.startsWith('/')) return escapeHtml(u);
+  return '';
+}
+
+function renderPanel(cat) {
+  const meta = CATEGORY_META[cat];
+  const items = data[cat];
+  const done = items.filter(i => computedStatus(i) === 'done').length;
+
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+
+  const head = document.createElement('div');
+  head.className = 'panel-head';
+  head.innerHTML = `
+    <div class="panel-title"><span class="dot" style="background:${meta.color};"></span>${meta.label}</div>
+    <div class="panel-stat">${done}/${items.length} complete</div>
+  `;
+  panel.appendChild(head);
+
+  const list = document.createElement('div');
+  list.className = 'items';
+
+  if (items.length === 0) {
+    list.innerHTML = `<div class="empty">Nothing here yet — add your first item below.</div>`;
+  } else {
+    items.forEach(item => {
+      const wrapper = document.createElement('div');
+      const status = computedStatus(item);
+      const isOpen = expandedItems.has(item.id);
+      const subCount = item.subItems.length;
+      const subDone = item.subItems.filter(s => s.done).length;
+
+      const row = document.createElement('div');
+      row.className = 'item';
+      row.style.flexDirection = 'column';
+      row.style.alignItems = 'stretch';
+      row.style.padding = '0';
+
+      const main = document.createElement('div');
+      main.className = 'item-main';
+      main.innerHTML = `
+        <span class="expand-arrow ${isOpen ? 'open' : ''}">▸</span>
+        <button class="status-btn status-${status}" data-cat="${cat}" data-id="${item.id}" ${subCount > 0 ? 'title="Auto-tracked from sub-items"' : ''}>${statusLabel(status)}</button>
+        <div class="item-body">
+          ${safeUrl(item.url)
+            ? `<a class="item-title ${status === 'done' ? 'done' : ''}" href="${safeUrl(item.url)}" target="_blank" rel="noopener">${escapeHtml(item.title)}</a>
+               <span class="item-url">${escapeHtml(item.url)}</span>`
+            : `<span class="item-title ${status === 'done' ? 'done' : ''}">${escapeHtml(item.title)}</span>`
+          }
+        </div>
+        ${subCount > 0 ? `<span class="sub-progress">${subDone}/${subCount}</span>` : ''}
+        <button class="del-btn" data-cat="${cat}" data-id="${item.id}" title="Remove">×</button>
+      `;
+      row.appendChild(main);
+
+      if (isOpen) {
+        const subPanel = document.createElement('div');
+        subPanel.className = 'sub-panel';
+
+        let subHtml = '';
+        item.subItems.forEach(sub => {
+          subHtml += `
+            <div class="sub-item">
+              <span class="sub-check ${sub.done ? 'done' : ''}" data-cat="${cat}" data-item="${item.id}" data-sub="${sub.id}">${sub.done ? '✓' : ''}</span>
+              <span class="sub-title ${sub.done ? 'done' : ''}">${
+                safeUrl(sub.url) ? `<a href="${safeUrl(sub.url)}" target="_blank" rel="noopener">${escapeHtml(sub.title)}</a>` : escapeHtml(sub.title)
+              }</span>
+              <button class="sub-del" data-cat="${cat}" data-item="${item.id}" data-sub="${sub.id}">×</button>
+            </div>
+          `;
+        });
+        if (item.subItems.length === 0) {
+          subHtml += `<div style="color:var(--muted-2);font-size:12px;font-style:italic;padding:4px 0;">No chapters/parts added yet.</div>`;
+        }
+        subHtml += `
+          <div class="sub-add-row">
+            <input type="text" placeholder="Add a chapter / part / section..." data-cat="${cat}" data-item="${item.id}" class="sub-title-input">
+            <input type="text" placeholder="URL (optional)" data-cat="${cat}" data-item="${item.id}" class="sub-url-input" style="max-width:180px;">
+            <button class="sub-add-btn" data-cat="${cat}" data-item="${item.id}">Add</button>
+          </div>
+          <button class="bulk-toggle" data-item="${item.id}">${bulkOpenItems.has(item.id) ? 'Hide' : 'Paste a list instead'}</button>
+          <div class="bulk-box ${bulkOpenItems.has(item.id) ? 'open' : ''}">
+            <textarea placeholder="Paste one chapter/part per line..." data-cat="${cat}" data-item="${item.id}" class="bulk-textarea"></textarea>
+            <button class="bulk-add-btn" data-cat="${cat}" data-item="${item.id}">Add all</button>
+          </div>
+        `;
+        subPanel.innerHTML = subHtml;
+        row.appendChild(subPanel);
+      }
+
+      wrapper.appendChild(row);
+      list.appendChild(wrapper);
+    });
+  }
+  panel.appendChild(list);
+
+  const addRow = document.createElement('div');
+  addRow.className = 'add-row';
+  addRow.innerHTML = `
+    <input class="title-input" type="text" placeholder="Add item title..." data-cat="${cat}" data-field="title">
+    <input class="url-input" type="text" placeholder="URL (optional)" data-cat="${cat}" data-field="url">
+    <button class="add-btn" data-cat="${cat}">Add</button>
+  `;
+  panel.appendChild(addRow);
+
+  return panel;
+}
+
+function renderContinue() {
+  const wrap = document.getElementById('continue-wrap');
+  const entries = [];
+  Object.keys(CATEGORY_META).forEach(cat => {
+    data[cat].forEach(item => {
+      if (item.subItems && item.subItems.length > 0) {
+        const nxt = nextSubItem(item);
+        if (nxt) {
+          entries.push({ cat, tag: CATEGORY_META[cat].label.split(' ')[0], parentTitle: item.title, sub: nxt });
+        }
+      }
+    });
+  });
+
+  if (entries.length === 0) {
+    wrap.innerHTML = `
+      <div class="continue-box">
+        <div class="continue-eyebrow">Continue where you left off</div>
+        <div class="continue-empty">Add chapters or parts to an item (expand it below) to get resume points here.</div>
+      </div>
+    `;
+    return;
+  }
+
+  let html = `<div class="continue-box"><div class="continue-eyebrow">Continue where you left off</div>`;
+  entries.forEach(e => {
+    const label = `${e.parentTitle} — ${e.sub.title}`;
+    html += `
+      <div class="continue-item">
+        <span class="continue-tag">${e.tag}</span>
+        ${safeUrl(e.sub.url)
+          ? `<a class="continue-link" href="${safeUrl(e.sub.url)}" target="_blank" rel="noopener">${escapeHtml(label)} ↗</a>`
+          : `<span class="continue-link">${escapeHtml(label)}</span>`
+        }
+      </div>
+    `;
+  });
+  html += `</div>`;
+  wrap.innerHTML = html;
+}
+
+function render() {
+  renderCluster();
+  renderContinue();
+  const panelsEl = document.getElementById('panels');
+  panelsEl.innerHTML = '';
+  Object.keys(CATEGORY_META).forEach(cat => {
+    panelsEl.appendChild(renderPanel(cat));
+  });
+  attachHandlers();
+}
+
+function attachHandlers() {
+  document.querySelectorAll('.item-main').forEach(main => {
+    main.onclick = (e) => {
+      if (e.target.closest('.status-btn') || e.target.closest('.del-btn') || e.target.closest('a')) return;
+      const btn = main.querySelector('.status-btn');
+      toggleExpand(btn.dataset.id);
+    };
+  });
+  document.querySelectorAll('.status-btn').forEach(btn => {
+    btn.onclick = (e) => { e.stopPropagation(); cycleStatus(btn.dataset.cat, btn.dataset.id); };
+  });
+  document.querySelectorAll('.del-btn').forEach(btn => {
+    btn.onclick = (e) => { e.stopPropagation(); deleteItem(btn.dataset.cat, btn.dataset.id); };
+  });
+  document.querySelectorAll('.add-btn').forEach(btn => {
+    btn.onclick = () => {
+      const cat = btn.dataset.cat;
+      const titleInput = document.querySelector(`input[data-cat="${cat}"][data-field="title"]`);
+      const urlInput = document.querySelector(`input[data-cat="${cat}"][data-field="url"]`);
+      addItem(cat, titleInput.value, urlInput.value);
+    };
+  });
+  document.querySelectorAll('.title-input, .url-input').forEach(inp => {
+    inp.onkeydown = (e) => {
+      if (e.key === 'Enter') {
+        const cat = inp.dataset.cat;
+        const titleInput = document.querySelector(`input[data-cat="${cat}"][data-field="title"]`);
+        const urlInput = document.querySelector(`input[data-cat="${cat}"][data-field="url"]`);
+        addItem(cat, titleInput.value, urlInput.value);
+      }
+    };
+  });
+
+  // sub-item handlers
+  document.querySelectorAll('.sub-check').forEach(el => {
+    el.onclick = (e) => { e.stopPropagation(); toggleSubDone(el.dataset.cat, el.dataset.item, el.dataset.sub); };
+  });
+  document.querySelectorAll('.sub-del').forEach(el => {
+    el.onclick = (e) => { e.stopPropagation(); deleteSubItem(el.dataset.cat, el.dataset.item, el.dataset.sub); };
+  });
+  document.querySelectorAll('.sub-add-btn').forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const cat = btn.dataset.cat, itemId = btn.dataset.item;
+      const titleInp = document.querySelector(`.sub-title-input[data-cat="${cat}"][data-item="${itemId}"]`);
+      const urlInp = document.querySelector(`.sub-url-input[data-cat="${cat}"][data-item="${itemId}"]`);
+      addSubItem(cat, itemId, titleInp.value, urlInp.value);
+    };
+  });
+  document.querySelectorAll('.sub-title-input').forEach(inp => {
+    inp.onclick = (e) => e.stopPropagation();
+    inp.onkeydown = (e) => {
+      if (e.key === 'Enter') {
+        const cat = inp.dataset.cat, itemId = inp.dataset.item;
+        const urlInp = document.querySelector(`.sub-url-input[data-cat="${cat}"][data-item="${itemId}"]`);
+        addSubItem(cat, itemId, inp.value, urlInp.value);
+      }
+    };
+  });
+  document.querySelectorAll('.sub-url-input').forEach(inp => { inp.onclick = (e) => e.stopPropagation(); });
+  document.querySelectorAll('.bulk-toggle').forEach(btn => {
+    btn.onclick = (e) => { e.stopPropagation(); toggleBulkBox(btn.dataset.item); };
+  });
+  document.querySelectorAll('.bulk-textarea').forEach(ta => { ta.onclick = (e) => e.stopPropagation(); });
+  document.querySelectorAll('.bulk-add-btn').forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const cat = btn.dataset.cat, itemId = btn.dataset.item;
+      const ta = document.querySelector(`.bulk-textarea[data-cat="${cat}"][data-item="${itemId}"]`);
+      bulkAddSubItems(cat, itemId, ta.value);
+    };
+  });
+}
+
+loadData();
+</script>
+</body>
+</html>
