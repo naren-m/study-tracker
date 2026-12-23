@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Single-user study tracker: `transition-tracker.html` (vanilla JS, no build) served by a small Express app in
-`server.js`. State is one JSON blob in `$DATA_DIR/data.json`. There are no tests or lint tooling yet.
+`server.js`. State is one JSON blob in `$DATA_DIR/data.json`.
 
 `claude-code-backend-prompt.md` is the original spec for the backend. The backend is built now, so treat the spec
 as history, not requirements.
@@ -19,5 +19,12 @@ as history, not requirements.
 
 ## Verify a change
 
-`npm start`, open `http://localhost:3000`, add an item, reload, restart the server, and confirm the item is still
+`bash scripts/check.sh` runs the tests. CI runs it on every PR. It starts its own server on a free port with a
+temporary `DATA_DIR`, so it never touches your `data.json`.
+
+For a UI change, also check by hand: `npm start`, open `http://localhost:3000`, add an item, reload, restart the server, and confirm the item is still
 in `data.json`.
+
+## Merging
+
+Open PRs as drafts. Merge only when CI is green, because a merge to `main` deploys within about 10 minutes.
